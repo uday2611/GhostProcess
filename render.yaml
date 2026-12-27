@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: ghostprocess-ai-api
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:create_app --app-dir backend --factory --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers --limit-concurrency 64 --timeout-graceful-shutdown 60
+    healthCheckPath: /api/v1/ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.14"
+      - key: GHOSTPROCESS_PUBLIC_DEMO
+        value: "true"
+      - key: GHOSTPROCESS_REQUIRE_LLM
+        value: "true"
+      - key: GHOSTPROCESS_LLM_PROVIDER
+        value: openai
+      - key: GHOSTPROCESS_LLM_API_KEY
+        sync: false
+      - key: GHOSTPROCESS_LLM_MODEL
+        sync: false
+      - key: GHOSTPROCESS_CORS_ORIGINS
+        sync: false
+      - key: GHOSTPROCESS_DATABASE_URL
+        value: sqlite:////tmp/ghostprocess-platform.sqlite3
+      - key: GHOSTPROCESS_RECOVERY_MAX_TOOL_CALLS
+        value: "16"
+      - key: GHOSTPROCESS_RECOVERY_MAX_INVESTIGATION_ITERATIONS
+        value: "5"
+      - key: GHOSTPROCESS_RECOVERY_MAX_RETRIES
+        value: "1"
+      - key: GHOSTPROCESS_RECOVERY_TIMEOUT_SECONDS
+        value: "45"
+      - key: GHOSTPROCESS_RECOVERY_AUTO_MAX_AFFECTED_RECORDS
+        value: "1"
+      - key: GHOSTPROCESS_DEMO_SESSION_TTL_SECONDS
+        value: "3600"
+      - key: GHOSTPROCESS_DEMO_MAX_SESSIONS
+        value: "8"
+      - key: GHOSTPROCESS_DEMO_SESSION_CREATIONS_PER_MINUTE
+        value: "6"
+      - key: GHOSTPROCESS_DEMO_REQUESTS_PER_MINUTE
+        value: "150"
+      - key: GHOSTPROCESS_DEMO_MUTATIONS_PER_SESSION
+        value: "16"
+      - key: GHOSTPROCESS_DEMO_RUNS_PER_SESSION
+        value: "6"
+      - key: GHOSTPROCESS_DEMO_RUNS_PER_HOUR
+        value: "30"
+      - key: GHOSTPROCESS_DEMO_STREAMS_PER_SESSION
+        value: "2"
+      - key: GHOSTPROCESS_API_REQUESTS_PER_MINUTE
+        value: "1600"
+      - key: GHOSTPROCESS_API_PEER_REQUESTS_PER_MINUTE
+        value: "800"
+      - key: GHOSTPROCESS_API_MAX_BODY_BYTES
+        value: "16384"
