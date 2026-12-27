@@ -1,6 +1,7 @@
 """Run Playwright against a disposable simulation and the production build."""
 
 import argparse
+import os
 from pathlib import Path
 from shutil import which
 import socket
@@ -51,10 +52,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve-only", action="store_true", help="Start the disposable application for a separate browser runner.")
     parser.add_argument("--public-demo", action="store_true", help="Test the hosted public-demo authentication and isolation flow.")
-    parser.add_argument("--port", type=int, default=8001, help="Local port for --serve-only (default 8001).")
+    parser.add_argument("--port", type=int, help="Local port (default 8001 for --serve-only, otherwise auto-assigned).")
     args = parser.parse_args()
-    if not 1 <= args.port <= 65535 or (args.port != 8001 and not args.serve_only):
-        parser.error("Use a valid port with --serve-only. Browser tests run on port 8001.")
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error("Use a port between 1 and 65535.")
+    port = args.port or (8001 if args.serve_only else 0)
     # Closed tabs retain their isolated sessions until expiry. Allow repeated
     # rehearsals without changing the hosted or automated-test quotas.
     local_limits = {"demo_max_sessions": 50} if args.serve_only and args.public_demo else {}
@@ -64,14 +66,13 @@ def main() -> int:
     node = which("node")
     if not (dist / "index.html").is_file() or (not args.serve_only and not node):
         raise RuntimeError("Install Node dependencies and build the frontend before running smoke tests.")
-    with socket.socket() as probe:
-        try:
-            probe.bind(("127.0.0.1", args.port))
-        except OSError as error:
-            raise RuntimeError(f"Cannot reserve smoke test port {args.port}.") from error
     scratch = ROOT / ".pytest_cache"
     scratch.mkdir(exist_ok=True)
-    with TemporaryDirectory(prefix="browser-smoke-", dir=scratch) as directory:
+    with socket.socket() as listener, TemporaryDirectory(prefix="browser-smoke-", dir=scratch) as directory:
+        # Keep the bound socket through startup so another process cannot claim the port.
+        listener.bind(("127.0.0.1", port))
+        port = listener.getsockname()[1]
+        base_url = f"http://127.0.0.1:{port}"
         database = (Path(directory) / "smoke.sqlite").as_posix()
         settings = Settings(
             _env_file=None, database_url=f"sqlite:///{database}",
@@ -87,20 +88,21 @@ def main() -> int:
 
         # Close browser connections before Windows removes the temporary SQLite files.
         server = uvicorn.Server(uvicorn.Config(
-            app, host="127.0.0.1", port=args.port, access_log=False,
+            app, host="127.0.0.1", port=port, access_log=False,
             timeout_graceful_shutdown=4, timeout_keep_alive=2,
         ))
         if args.serve_only:
-            server.run()
+            server.run(sockets=[listener])
             return 0
-        thread = Thread(target=server.run, daemon=True)
+        thread = Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
         thread.start()
         try:
-            wait_ready("http://127.0.0.1:8001/api/v1/health", thread.is_alive)
+            wait_ready(f"{base_url}/api/v1/health", thread.is_alive)
             return subprocess.run(
                 [node, str(modules / "@playwright/test/cli.js"), "test",
                  "demo.spec.ts" if args.public_demo else "console.spec.ts"],
                 cwd=frontend, check=False,
+                env={**os.environ, "GHOSTPROCESS_SMOKE_BASE_URL": base_url},
             ).returncode
         finally:
             server.should_exit = True

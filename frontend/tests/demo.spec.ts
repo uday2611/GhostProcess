@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("public demo starts an isolated session and protects observations", async ({ page, browser }) => {
+test("public demo starts an isolated session and protects observations", async ({ page, browser, baseURL }) => {
   await page.goto("/chaos-lab?environment=education");
   await expect(page.getByRole("heading", { name: "GhostProcess AI demo" })).toBeVisible();
   await page.getByRole("button", { name: "Open demo access" }).click();
@@ -14,7 +14,7 @@ test("public demo starts an isolated session and protects observations", async (
 
   await expect(map.getByText("Incident", { exact: true }).first()).toBeVisible();
   const other = await browser.newContext({
-    baseURL: "http://127.0.0.1:8001", viewport: { width: 390, height: 844 },
+    baseURL, viewport: { width: 390, height: 844 },
   });
   try {
     const second = await other.newPage();
