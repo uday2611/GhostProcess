@@ -13,9 +13,6 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 import httpx
-from fastapi import HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from openai import RateLimitError
 import uvicorn
 
@@ -24,6 +21,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config import Settings
 from app.main import create_app
+from app.web import mount_frontend
 from app.simulation.rules import default_invariants
 from benchmark_reasoners import OfflineReasoner
 
@@ -85,15 +83,13 @@ def main() -> int:
         # Only the automated operator suite expects the synthetic Recruitment 429.
         reasoner = OfflineReasoner() if args.serve_only or args.public_demo else BrowserSmokeReasoner()
         app = create_app(settings, reasoner=reasoner)
-        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="smoke-assets")
+        mount_frontend(app, dist)
 
-        @app.get("/{spa_path:path}", include_in_schema=False)
-        async def index(spa_path: str) -> FileResponse:
-            if spa_path == "api" or spa_path.startswith("api/"):
-                raise HTTPException(status_code=404)
-            return FileResponse(dist / "index.html")
-
-        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, access_log=False))
+        # Close browser connections before Windows removes the temporary SQLite files.
+        server = uvicorn.Server(uvicorn.Config(
+            app, host="127.0.0.1", port=args.port, access_log=False,
+            timeout_graceful_shutdown=4, timeout_keep_alive=2,
+        ))
         if args.serve_only:
             server.run()
             return 0
@@ -108,7 +104,7 @@ def main() -> int:
             ).returncode
         finally:
             server.should_exit = True
-            thread.join(timeout=10)
+            thread.join(timeout=30)
 
 
 if __name__ == "__main__":

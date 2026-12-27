@@ -2,16 +2,15 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const frontendUrl = process.env.GHOSTPROCESS_HOSTED_FRONTEND_URL;
-const backendUrl = process.env.GHOSTPROCESS_HOSTED_BACKEND_URL;
+const backendUrl = process.env.GHOSTPROCESS_HOSTED_BACKEND_URL || frontendUrl;
 
 test("hosted production demo recovers an approved workflow and downloads a case", async ({ page, request }) => {
-  test.skip(!frontendUrl && !backendUrl, "Set both public deployment URLs to run the hosted smoke test.");
+  test.skip(!frontendUrl && !backendUrl, "Set the public frontend URL to run the hosted smoke test.");
   test.setTimeout(240_000);
-  expect(frontendUrl, "Set the Vercel public URL.").toMatch(/^https:\/\//);
+  expect(frontendUrl, "Set the public app URL.").toMatch(/^https:\/\//);
   expect(backendUrl, "Set the Render public URL.").toMatch(/^https:\/\//);
   const frontend = new URL(frontendUrl!).origin;
   const backend = new URL(backendUrl!).origin;
-  expect(frontend).not.toBe(backend);
   for (const name of ["health", "ready"]) {
     const response = await request.get(`${backend}/api/v1/${name}`, { timeout: 90_000 });
     expect(response.ok(), `Render endpoint ${name}`).toBe(true);

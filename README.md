@@ -12,7 +12,7 @@ GhostProcess AI is a recovery console for three synthetic cross-service workflow
 
 | Submission item | Status |
 | --- | --- |
-| Hosted application | Public URL pending. See the [deployment guide](docs/deployment.md). |
+| Hosted application | [Deploy to Render](https://render.com/deploy?repo=https://github.com/uday2611/GhostProcess). Public URL pending. See the [deployment guide](docs/deployment.md). |
 | Demo video | Public video URL pending. See the [2-minute 55-second recording script](docs/demo-script.md). |
 | Judge walkthrough | [Recover a failed workflow in about 60 seconds](docs/judge-quickstart.md) with the prepared local demo. |
 | Verification | [Final submission report](docs/submission-report.md) |

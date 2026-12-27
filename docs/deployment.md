@@ -1,29 +1,12 @@
 # Production deployment
 
-Deploy the production bundle to Vercel and the Python API to Render. The browser connects directly to the Render origin over HTTPS, including for server-sent events. Keep one Render instance and one Uvicorn worker for the demo's process-local sessions and quotas.
+[Deploy GhostProcess to Render](https://render.com/deploy?repo=https://github.com/uday2611/GhostProcess) using the root `render.yaml` Blueprint. Review the free Docker web service and enter `GHOSTPROCESS_LLM_API_KEY` in Render's secret prompt. Use the AdaptionLabs key for the configured `glm-5.3-flash` model at `https://api.prod.adaptionlabs.ai/api/v1`. Never commit the key. Public visitors can consume inference credits. Set `GHOSTPROCESS_DEMO_ACCESS_CODE` in Render to restrict access to judges if desired.
 
-## Render
+## One service, one URL
 
-Connect the Git repository and create a Blueprint using the root `render.yaml`. Its build command installs the root `requirements.txt`. Its start command binds to `0.0.0.0:$PORT` and uses `/api/v1/ready` as the health check. Render supports these fields in its Blueprint and native FastAPI setup. [Blueprint reference](https://render.com/docs/blueprint-spec), [FastAPI on Render](https://render.com/docs/deploy-fastapi), [Render health checks](https://render.com/docs/health-checks).
+The Dockerfile builds React with Node 22 and copies only the compiled frontend into the Python 3.12 runtime alongside the API. FastAPI serves the frontend at `/`, static files at `/assets` and the API at `/api/v1`. Leave `VITE_API_BASE_URL` unset. Keep one worker and one instance for session isolation. Render checks `/api/v1/ready` for provider configuration and database connectivity. Readiness does not test live inference.
 
-Set these values in the Render service environment.
-
-| Variable | Value |
-| --- | --- |
-| `GHOSTPROCESS_LLM_API_KEY` | Provider key, stored only on Render |
-| `GHOSTPROCESS_LLM_MODEL` | Exact chat-completions model ID supported by the provider |
-| `GHOSTPROCESS_CORS_ORIGINS` | JSON array of the exact Vercel production origin and any explicitly trusted preview origins |
-| `GHOSTPROCESS_LLM_BASE_URL` | Optional OpenAI-compatible HTTPS base URL |
-| `GHOSTPROCESS_DEMO_ACCESS_CODE` | Optional shared invite code for judges, stored only on Render |
-
-The Blueprint sets the model provider to OpenAI-compatible and requires usable provider configuration for readiness. Liveness reports whether the process responds. Readiness also checks the base database connection and required configuration. A real inference and recovery in the hosted smoke test verifies the provider and its model.
-
-The start command is also available for a manual Render service.
-
-```sh
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:create_app --app-dir backend --factory --host 0.0.0.0 --port "$PORT" --workers 1 --no-proxy-headers --limit-concurrency 64 --timeout-graceful-shutdown 60
-```
+After the first deploy, open the assigned Render URL, refresh `/chaos-lab`, and run the Education example. Use the verification steps below for the full test.
 
 ### Demo data and controls
 
@@ -33,15 +16,9 @@ The free Blueprint deliberately uses temporary SQLite storage. Each demo session
 
 The Blueprint sets per-session request, mutation, run, and activity-stream quotas, a deployment-wide run budget, and bounded recovery tool calls, iterations, retries, and deadline. API request limits use the trusted transport peer and a deployment-wide window. Render peers can be shared across visitors. Session quotas are separate, and the API ignores client-supplied forwarded IP headers. Set an invite code for a restricted judging event. Rate-limit counters are process-local and start fresh on restart.
 
-## Vercel
-
-Import the same repository and set **Root Directory** to `frontend`. The checked-in configuration uses Vite, `npm ci`, `npm run build`, and the `dist` output. It rewrites client-side routes to the SPA and adds framing and referrer protections. Set `VITE_API_BASE_URL` to the bare Render HTTPS origin, then redeploy after a change. Only that public origin is exposed by the Vite build configuration. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite), [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json).
-
-Keep provider credentials and optional invite codes out of Vercel variables, source files, and the Git index. Only publish the tracked project files. The ignore rules exclude local environment overrides, credentials files, SQLite files, local platform links, and browser-test outputs.
-
 ## Hosted verification
 
-Once both public URLs are available, install the frontend dependencies and Playwright Chromium, then run the hosted test from `frontend/`. Set `GHOSTPROCESS_HOSTED_FRONTEND_URL` and `GHOSTPROCESS_HOSTED_BACKEND_URL` to the deployment origins. If enabled, supply the invite code through `GHOSTPROCESS_HOSTED_DEMO_ACCESS_CODE` in the test process.
+Set `GHOSTPROCESS_HOSTED_FRONTEND_URL` to your Render HTTPS origin and run the following from `frontend/`. The API defaults to the same origin. Set `GHOSTPROCESS_HOSTED_DEMO_ACCESS_CODE` if enabled. The test uses live inference credits.
 
 ```sh
 npm ci
@@ -49,4 +26,4 @@ npx playwright install chromium
 npx playwright test hosted.spec.ts
 ```
 
-The test checks both health endpoints, Vercel page loading and connectivity, scoped failure injection, a real agent investigation, approval, execution, independent verification, an actual report download, and a mobile viewport. The test fails if the hosted agent escalates or fails to verify this case. Its actions run in a newly created demo session.
+The test checks both health endpoints, frontend loading and connectivity, scoped failure injection, a real agent investigation, approval, execution, independent verification, an actual report download, and a mobile viewport. The test fails if the hosted agent escalates or fails to verify this case. Its actions run in a newly created demo session.

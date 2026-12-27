@@ -1,14 +1,11 @@
 services:
   - type: web
-    name: ghostprocess-ai-api
-    runtime: python
+    name: ghostprocess-ai
+    runtime: docker
     plan: free
-    buildCommand: python -m pip install -r requirements.txt
-    startCommand: python -m uvicorn app.main:create_app --app-dir backend --factory --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers --limit-concurrency 64 --timeout-graceful-shutdown 60
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/ready
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.14"
       - key: GHOSTPROCESS_PUBLIC_DEMO
         value: "true"
       - key: GHOSTPROCESS_REQUIRE_LLM
@@ -18,9 +15,11 @@ services:
       - key: GHOSTPROCESS_LLM_API_KEY
         sync: false
       - key: GHOSTPROCESS_LLM_MODEL
-        sync: false
+        value: "glm-5.3-flash"
+      - key: GHOSTPROCESS_LLM_BASE_URL
+        value: "https://api.prod.adaptionlabs.ai/api/v1"
       - key: GHOSTPROCESS_CORS_ORIGINS
-        sync: false
+        value: "[]"
       - key: GHOSTPROCESS_DATABASE_URL
         value: sqlite:////tmp/ghostprocess-platform.sqlite3
       - key: GHOSTPROCESS_RECOVERY_MAX_TOOL_CALLS
