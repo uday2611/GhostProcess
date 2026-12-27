@@ -1,6 +1,6 @@
 # Phase 7 submission report
 
-Updated 27 December 2026. [Live application](https://ghostprocess-ai.onrender.com/) · [Demo video](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4) · [Source](https://github.com/uday2611/GhostProcess)
+Updated 27 December 2026. [Live application](https://ghostprocess-ai.onrender.com/) · [Demo video](https://cdn.jsdelivr.net/gh/uday2611/GhostProcess@2c61127/frontend/public/assets/GhostProcess-AI-Submission.mp4) · [Source](https://github.com/uday2611/GhostProcess)
 
 ## Completed features
 

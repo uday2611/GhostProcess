@@ -4,9 +4,9 @@
 
 ## Watch the demo
 
-[![Play the GhostProcess AI demo showing a missing student record, agent investigation and verified recovery](docs/demo-preview.jpg)](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4)
+[![Play the GhostProcess AI demo showing a missing student record, agent investigation and verified recovery](docs/demo-preview.jpg)](https://cdn.jsdelivr.net/gh/uday2611/GhostProcess@2c61127/frontend/public/assets/GhostProcess-AI-Submission.mp4)
 
-**[Watch the video · 2:59](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4)** · [Download the MP4 from GitHub](https://raw.githubusercontent.com/uday2611/GhostProcess/main/frontend/public/assets/GhostProcess-AI-Submission.mp4) · [Open the live app](https://ghostprocess-ai.onrender.com/) · [Public source code](https://github.com/uday2611/GhostProcess)
+**[Watch the video · 2:59](https://cdn.jsdelivr.net/gh/uday2611/GhostProcess@2c61127/frontend/public/assets/GhostProcess-AI-Submission.mp4)** · [Download the MP4 from GitHub](https://raw.githubusercontent.com/uday2611/GhostProcess/main/frontend/public/assets/GhostProcess-AI-Submission.mp4) · [Open the live app](https://ghostprocess-ai.onrender.com/) · [Public source code](https://github.com/uday2611/GhostProcess)
 
 A tuition payment goes through, but the campus system has no matching record. The video follows two separate runs using synthetic data.
 
