@@ -1,6 +1,6 @@
 # Phase 7 submission report
 
-Status date: 26 December 2026. GhostProcess AI is ready for a local submission rehearsal. Hosted verification and the public video link are pending.
+Updated 27 December 2026. [Live application](https://ghostprocess-ai.onrender.com/) · [Demo video](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4) · [Source](https://github.com/uday2611/GhostProcess)
 
 ## Completed features
 
@@ -18,7 +18,7 @@ Status date: 26 December 2026. GhostProcess AI is ready for a local submission r
 | Frontend production build | Passed TypeScript checking and Vite bundling. |
 | Local browser console and public demo | 3 passed. Console tests covered approval, verified recovery, report export, and mobile provider-rate-limit escalation. The public-demo test covered isolation and approved recovery in 6.2 s of automated test time. |
 | Offline benchmark | All 14 scenarios completed in each arm and the recorded scoring counts reproduced. Zero harness errors. |
-| Hosted smoke test | Discovered and skipped because the two public HTTPS origins were unset. No deployed check is claimed. |
+| Hosted checks | The automated hosted test was skipped in the original suite. The browser checks on 27 December are listed below. |
 
 ## Benchmark results
 
@@ -40,25 +40,23 @@ This is a small offline benchmark with a deterministic reasoner and a fixed retr
 | Area | Finding |
 | --- | --- |
 | Exposed secrets | Pattern scan of source and submission files found no recognizable provider or Git tokens, cloud keys, or private-key blocks. Local environment files, databases, and generated test output are ignored. This was a pattern-based review. |
-| Links | Repository-relative Markdown targets resolve. Render and Vercel references opened successfully. Localhost links require the documented local servers. Public application and video links are explicitly pending. |
-| Unfinished core features | Reviewed the recovery path against the source and tests. The simulation, approval, execution, verification, and reporting paths are present. Public deployment and a live provider run remain unverified. |
+| Links | Repository-relative Markdown targets resolve. Render and Vercel references opened successfully. Localhost links require the documented local servers. The README now links to the application and video. |
+| Unfinished core features | Reviewed the recovery path against the source and tests. The simulation, approval, execution, verification, and reporting paths are present. The hosted model escalated both recorded attempts. |
 | Claims | README identifies the system as a simulator, scopes autonomy to policy-approved actions, and attributes benchmark scores to the fixture. |
 | Demo stability | The fixed Education missing-record scenario is the primary walkthrough. Random challenges may escalate by design. The guide provides a warmed local fixture, a pass condition, and a fallback if hosted inference stalls. |
 
 ## Deployment verification
 
-Hosting and Git publication were left to the project owner. No project frontend or backend HTTPS origin was supplied. The Render and Vercel configurations and the hosted smoke test are present. Live inference, deployed readiness, browser-to-API connectivity, hosted approval and recovery, and hosted report download remain unverified. The demo video has no supplied public URL.
+On 27 December the Render homepage returned HTTP 200 and the readiness endpoint reported ready. Two hosted Education investigations with a missing downstream record ended in escalation for insufficient evidence. The second report recorded five model-selected reads and no repair. The video shows this hosted outcome and a separate offline run that reached approval, verification and report download. A successful hosted repair remains unverified.
 
 ## Known limitations
 
 - All observed services and writes are synthetic. No external business workflow is connected.
-- Live provider behavior and latency remain unmeasured in this phase. The 60-second target assumes a prepared local rehearsal and excludes setup.
+- These two hosted attempts are insufficient to estimate reliability or latency. The 60-second target assumes a prepared local rehearsal and excludes setup.
 - The demo uses one worker, and hosted temporary sessions and in-process quotas reset on restart.
 - Benchmark results describe 14 seeded cases. Safety probes use a single case for each reported blocking or idempotency measure.
 
 ## Remaining submission tasks
 
-1. Publish the repository and deploy the API and frontend using the [deployment guide](deployment.md).
-2. Configure the backend-only provider settings and set the exact frontend origin on the backend.
-3. Run the hosted smoke test against both public origins, then time a warmed live judge walkthrough. Record the actual results.
-4. Record and upload the demo using the [script](demo-script.md), then add the verified application and video URLs to the [README](../README.md).
+1. Submit the public project, application and video links on Unstop before the deadline.
+2. Investigate the hosted escalations before claiming a verified repair with live inference.

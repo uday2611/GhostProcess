@@ -2,6 +2,27 @@
 
 **Find the missing step. Verify the recovery.**
 
+## Watch the demo
+
+[![Play the GhostProcess AI demo showing a missing student record, agent investigation and verified recovery](docs/demo-preview.jpg)](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4)
+
+**[Watch the video · 2:59](https://ghostprocess-ai.onrender.com/assets/GhostProcess-AI-Submission.mp4)** · [Download the MP4 from GitHub](https://raw.githubusercontent.com/uday2611/GhostProcess/main/frontend/public/assets/GhostProcess-AI-Submission.mp4) · [Open the live app](https://ghostprocess-ai.onrender.com/) · [Public source code](https://github.com/uday2611/GhostProcess)
+
+A tuition payment goes through, but the campus system has no matching record. The video follows two separate runs using synthetic data.
+
+| Time | What to watch |
+| --- | --- |
+| 0:00 | See how a successful payment can leave a student waiting for a receipt. |
+| 0:37 | Inject a missing record in Chaos Lab and start the hosted investigation. |
+| 1:04 | See the five tools the hosted model selected. The agent escalates the case without making a change. |
+| 1:31 | Follow the same scenario in a separate offline run with a deterministic reasoner. |
+| 2:06 | Review the three affected records, approve the plan and check independent verification. |
+| 2:28 | Inspect the case report and the final dashboard. |
+
+**Try it yourself.** Open the [Education scenario](https://ghostprocess-ai.onrender.com/chaos-lab?environment=education) and follow the [judge walkthrough](docs/judge-quickstart.md). Allow time for Render to wake up. The hosted model can escalate. The walkthrough includes a reproducible offline path for the approval and repair steps.
+
+[Submission report](docs/submission-report.md) · [Deployment guide](docs/deployment.md)
+
 ## The overlooked problem
 
 A payment can succeed while its receipt never reaches the student. An assessment can finish while the hiring system keeps the candidate waiting. The upstream service reports success and the downstream team sees a stuck case. Someone still has to trace the deliveries, locate the break, decide what is safe to retry, and prove the workflow recovered.
@@ -9,13 +30,6 @@ A payment can succeed while its receipt never reaches the student. An assessment
 ## The solution
 
 GhostProcess AI is a recovery console for three synthetic cross-service workflows. It detects inconsistencies in persisted events and downstream records, gathers evidence, previews a proposed repair, and checks the resulting state independently. Operators can review the run, replay recorded activity, and download a case report.
-
-| Submission item | Status |
-| --- | --- |
-| Hosted application | [Deploy to Render](https://render.com/deploy?repo=https://github.com/uday2611/GhostProcess). Public URL pending. See the [deployment guide](docs/deployment.md). |
-| Demo video | Public video URL pending. See the [2-minute 55-second recording script](docs/demo-script.md). |
-| Judge walkthrough | [Recover a failed workflow in about 60 seconds](docs/judge-quickstart.md) with the prepared local demo. |
-| Verification | [Final submission report](docs/submission-report.md) |
 
 ## Why it is an autonomous agent
 

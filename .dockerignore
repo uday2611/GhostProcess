@@ -11,6 +11,11 @@ frontend/*
 !frontend/tsconfig.json
 !frontend/vite.config.ts
 !frontend/index.html
+!frontend/public/
+frontend/public/*
+!frontend/public/assets/
+frontend/public/assets/*
+!frontend/public/assets/GhostProcess-AI-Submission.mp4
 !frontend/src/
 !frontend/src/**
 **/.env*

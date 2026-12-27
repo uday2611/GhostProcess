@@ -4,7 +4,7 @@ Use the Education scenario **Missing downstream record**. It takes a healthy fic
 
 ## Prepare before starting the timer
 
-- **Hosted demo.** Once the public URL is published, open it with `/chaos-lab?environment=education` appended. Wait for **Backend connected**. Have the organizer-provided access code ready if required. Hosted completion time depends on the provider and network.
+- **Hosted demo.** Open the [Education simulation](https://ghostprocess-ai.onrender.com/chaos-lab?environment=education). Wait for **Backend connected**. Hosted inference time and outcomes vary. If the agent escalates, inspect its evidence and download the report. Use the local rehearsal below to reproduce the approval path.
 - **Local rehearsal.** Build the frontend using the [README instructions](../README.md). From the repository root with the Python virtual environment active, run `python scripts/run_frontend_smoke.py --serve-only --public-demo`. Open [the Education rehearsal](http://127.0.0.1:8001/chaos-lab?environment=education). This uses a disposable database and deterministic reasoner with the real recovery graph. No credentials or live provider calls are needed.
 - Start with a fresh demo session. Avoid random Challenge mode for this walkthrough because some challenges deliberately require escalation.
 
