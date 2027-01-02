@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     recovery_max_tool_calls: int = Field(default=16, ge=2, le=100)
     recovery_max_investigation_iterations: int = Field(default=5, ge=1, le=25)
     recovery_max_retries: int = Field(default=1, ge=0, le=5)
-    recovery_timeout_seconds: float = Field(default=45, gt=0, le=600)
+    recovery_timeout_seconds: float = Field(default=240, gt=0, le=600)
     recovery_auto_max_affected_records: int = Field(default=1, ge=0, le=5)
 
     @model_validator(mode="after")

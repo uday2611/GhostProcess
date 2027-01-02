@@ -29,7 +29,7 @@ services:
       - key: GHOSTPROCESS_RECOVERY_MAX_RETRIES
         value: "1"
       - key: GHOSTPROCESS_RECOVERY_TIMEOUT_SECONDS
-        value: "45"
+        value: "240"
       - key: GHOSTPROCESS_RECOVERY_AUTO_MAX_AFFECTED_RECORDS
         value: "1"
       - key: GHOSTPROCESS_DEMO_SESSION_TTL_SECONDS

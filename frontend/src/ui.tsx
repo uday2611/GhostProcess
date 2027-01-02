@@ -103,9 +103,12 @@ export function WorkflowMap({ group, workflow, target }: {
     {steps.map(({step, record, unavailable, problem, alert}, index) => {
       const selected = step.id === target;
       const Icon = alert ? TriangleAlert : selected ? Crosshair : icons[index] ?? Database;
-      const status = unavailable ? "Unavailable" : problem ? "Incident" : selected ? "Target" : record ? label(record.status) : "No record";
-      return <li key={step.id} className={alert ? "issue" : selected ? "target" : record?.status === "complete" ? "done" : ""}>
-        <span><Icon size={21} aria-hidden="true" /></span><strong>{label(step.id)}</strong><small>{status}</small>
+      const complete = record?.status === "complete";
+      const status = unavailable ? "Unavailable" : problem ? "Incident" : alert ? "Failed" : selected ? "Target" : record ? label(record.status) : "No record";
+      const Marker = alert ? AlertCircle : selected ? Crosshair : complete ? CircleCheck : null;
+      return <li key={step.id} className={alert ? "issue" : selected ? "target" : complete ? "done" : ""}>
+        <span><Icon size={21} aria-hidden="true" /></span><strong>{label(step.id)}</strong>
+        <small>{Marker && <Marker size={14} aria-hidden="true" />}{status}</small>
       </li>;
     })}
   </ol></div>;

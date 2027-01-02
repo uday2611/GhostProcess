@@ -2,10 +2,10 @@ import {
   AmbientLight, DirectionalLight, Group, HemisphereLight, Mesh,
   OrthographicCamera, Scene, WebGLRenderer, MathUtils,
 } from "three";
+import { chapterProgress } from "./tour";
 import { database, ghost, payment, record, seal, stepModel } from "./models";
 
 const { clamp, smoothstep, lerp } = MathUtils;
-const turn = Math.PI * 2;
 
 function makeObjects(kind: string) {
   if (kind === "intro") return [ghost(),record(),seal()];
@@ -23,15 +23,17 @@ export function mountScene(canvas: HTMLCanvasElement, kind: string) {
   const context=canvas.getContext("webgl2",{alpha:true,antialias:true});
   if (!context) return;
   const renderer=new WebGLRenderer({canvas,context,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));
+  renderer.setPixelRatio(clamp(window.devicePixelRatio, map || intro ? 1.5 : 1, 2));
   const scene=new Scene();
   const camera=new OrthographicCamera(-1,1,1,-1,.01,3000);
   camera.position.z=1000;
-  const sun=new DirectionalLight(0xfff7e9,2.2);
+  const sun=new DirectionalLight(0xfff7e9,2.05);
   sun.position.set(-3,5,4);
   const rim=new DirectionalLight(0xbad7ff,2.8);
   rim.position.set(3,3,-3);
-  scene.add(sun,rim,new HemisphereLight(0xfffbef,0xa7b2ea,1.25),new AmbientLight(0xffffff,.25));
+  const fill = new DirectionalLight(0xe7efff, .86);
+  fill.position.set(4, 1, 4);
+  scene.add(sun, rim, fill, new HemisphereLight(0xfffbef, 0xa7b2ea, 1.28), new AmbientLight(0xffffff, .25));
   const models=makeObjects(kind);
   const wave=models[0]?.getObjectByName("wave");
   scene.add(...models);
@@ -55,15 +57,6 @@ export function mountScene(canvas: HTMLCanvasElement, kind: string) {
     request();
   }
 
-  function storyProgress() {
-    const centers=chapters.map(el=>{
-      const rect=el.getBoundingClientRect();
-      return rect.top+rect.height/2;
-    });
-    const focus=innerHeight*(matchMedia("(max-width: 760px)").matches ? .69 : .50);
-    const index=focus<centers[1]?0:1;
-    return index+clamp((focus-centers[index])/(centers[index+1]-centers[index]),0,1);
-  }
   function drawStory(progress: number) {
     const [card,stack,id,check,agent]=models;
     const inspect=smoothstep(progress,.08,.96);
@@ -74,15 +67,15 @@ export function mountScene(canvas: HTMLCanvasElement, kind: string) {
       model.position.set(left*unit,up*unit,depth*unit);
       model.scale.setScalar(scale*unit);
     }
-    pose(card,lerp(-.25,-1.38,inspect),lerp(.54,.98,inspect)+repair*.38,lerp(1.25,.46,inspect)-.11*repair,-.60);
-    card.rotation.set(-.17+y*.18,-.38+inspect*turn+x*.35,.20+.15*inspect);
+    pose(card,lerp(-.25,-1.34,inspect),lerp(.54,.98,inspect)+repair*.38,lerp(1.25,.46,inspect)-.11*repair,-.60);
+    card.rotation.set(-.17+y*.18,-.38+inspect*.85+x*.22,.20+.15*inspect);
     pose(stack,.1,-1.02+.53*inspect,.82+.39*inspect,0);
-    stack.rotation.set(.3+y*.11,progress*1.8+x*.45,0);
+    stack.rotation.set(.3+y*.11,progress*.44+x*.30,0);
     stack.children.forEach((tier,i)=>{tier.position.y=(i-1)*(.45+.22*spread);});
-    pose(id,1.28-.92*repair,-.62+1.36*inspect-1.14*repair,.52+.27*spread-.32*repair,.85);
+    pose(id,1.40-.94*repair,-.74+1.63*inspect-1.14*repair,.52+.27*spread-.32*repair,.85);
     id.rotation.set(.12,-.48+inspect*.92+x*.18,-.22+.26*repair);
     pose(check,1.14-.42*repair,-.48+.89*repair,.001+repair*1.32,1.45);
-    check.rotation.set(-.14,-.36+(1-repair)*turn+x*.26,.09);
+    check.rotation.set(-.14,-.36+(1-repair)*1.32+x*.22,.09);
     pose(agent,-1.38+.18*inspect,-.8+.29*inspect+.58*repair,.61+.13*repair,1.36);
     agent.rotation.set(.06+y*.2,.5+x*.3,-.19+.26*inspect);
   }
@@ -102,26 +95,26 @@ export function mountScene(canvas: HTMLCanvasElement, kind: string) {
       const t=motion.matches?0:clamp(-host.getBoundingClientRect().top/height+.85,0,1);
       const float=Math.sin(elapsed*4.2)*Math.max(0,1-elapsed/4);
       agent.scale.setScalar(s);
-      agent.position.set(x*s*.14,s*(.04+float*.09+t*.07),0);
-      agent.rotation.set(.04+y*.27,-.24+x*.56+t*.94,.12-float*.05);
+      agent.position.set(x*s*.10,s*(.08+float*.08+t*.05),0);
+      agent.rotation.set(.04+y*.27,-.17+x*.41+t*.55,.12-float*.05);
       if (wave) wave.rotation.z=-.75+float*.31;
       [sheet,check].forEach((object,i)=>{
         const sign=i*2-1;
-        object.scale.setScalar(s*.46);
-        object.position.set(sign*width*(.346-.085*t),sign*s*(.13+.26*t+float*.12),0);
+        object.scale.setScalar(s*.49);
+        object.position.set(sign*width*(.338-.056*t),sign*s*(.13+.26*t+float*.12),0);
         object.rotation.set(.17+y*.2,-sign*.4+x*.35+sign*t*1.4,-sign*.2);
       });
     } else if(story) {
-      const p=storyProgress();
-      drawStory(motion.matches ? 1 : p);
+      const p = chapterProgress(chapters);
+      drawStory(motion.matches ? Math.round(p) : p);
     } else {
       models.forEach((object,i)=>{
         const anchor=anchors[i];
         const enter=smoothstep(elapsed,.07*i,.07*i+.56);
         const lift=!motion.matches && hover===i;
         object.position.set(anchor.x,anchor.y+(lift?3:0),0);
-        object.scale.setScalar(anchor.size*(.41+.043*enter));
-        object.rotation.set(.26+y*.2,-.34+x*.26+(1-enter)*1.18+(lift ? .34 : 0),.06);
+        object.scale.setScalar(anchor.size*(.375+.042*enter));
+        object.rotation.set(.24+y*.13,-.34+x*.18+(1-enter)*.56+(lift ? .32 : 0),.045);
       });
     }
     renderer.render(scene,camera);

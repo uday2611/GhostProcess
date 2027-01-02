@@ -21,11 +21,29 @@
   width: min(1200px,88%); margin: 20px auto 0; display: grid; grid-template-columns: 1fr 1fr;
   gap: 5%; align-items: start; border-top: 1px solid var(--line); padding-block: 5svh 18svh;
 }
+.story-figure {
+  position: sticky; top: max(8svh, 50svh - 21vw - 28px);
+  display: grid; justify-items: center; gap: 6px;
+}
 .story-stage {
-  position: sticky; top: max(17.5svh, 50svh - 21vw); height: min(42vw,65svh);
+  position: relative; width: 100%; height: min(42vw,60svh);
   display: grid; place-items: center; isolation: isolate;
   background: radial-gradient(ellipse closest-side, #efe8d9,transparent);
 }
+.chapter-links {
+  display: flex; padding: 4px; gap: 4px; background: var(--layer); border-radius: 14px;
+}
+.chapter-links button {
+  display: flex; align-items: center; gap: 7px; padding: 8px 13px; min-height: 42px;
+  font-size: .9375rem; font-weight: 560; border-radius: 10px; color: var(--muted);
+}
+.chapter-links span {
+  display: grid; place-items: center; width: 22px; height: 22px;
+  font-variant-numeric: tabular-nums; font-size: .8125rem; border-radius: 50%;
+}
+.chapter-links button:hover { color: var(--accent); }
+.chapter-links [aria-current] { background: white; color: var(--text); box-shadow: 0 1px 4px #42331322; }
+.chapter-links [aria-current] span { background: var(--accent); color: white; }
 .story-stage::after {
   position: absolute; content: ""; bottom: 6%; left: 15%; width: 70%; height: 14%; z-index: -1;
   background: radial-gradient(ellipse, #403b732c, transparent 66%); filter: blur(6px);
@@ -47,14 +65,19 @@
 .model-map { position: relative; isolation: isolate; }
 .model-map > canvas { z-index: 1; }
 .model-map[data-rendered] li > span:first-child svg { visibility: hidden; }
-.workflow-map li > span { width: 58px; height: 58px; }
-.workflow-map li:not(:last-child)::after { width: calc(100% - 68px); left: calc(50% + 34px); top: 29px; }
+/* Keep the contact shadows on the tiles, independent of the moving meshes. */
+.model-map[data-rendered] li > span:first-child { position: relative; }
+.model-map[data-rendered] li > span:first-child::after {
+  content: ""; position: absolute; width: 75%; height: 13%; bottom: 3%; left: 12.5%;
+  background: radial-gradient(ellipse, #29315d40, transparent 70%); filter: blur(1px);
+}
+.agent-art canvas, .story-stage canvas { filter: drop-shadow(0 5px 5px #2224621f); }
 .model-map[data-rendered] .workflow-map li > span { background: white; border-radius: 18px; }
 .model-map[data-rendered] .workflow-map li.done > span { background: linear-gradient(150deg,white,#f2faf6); }
 .model-map[data-rendered] .workflow-map li.target > span { background: var(--amber-bg); }
 .model-map[data-rendered] .workflow-map li.issue > span { background: var(--red-bg); }
 .model-map[data-rendered] .workflow-map li:not(.done,.issue,.target) > span { background: var(--layer); }
-.pipeline-step > .icon-box { width: 42px; height: 42px; }
+.pipeline-step > .icon-box { width: 48px; height: 48px; }
 .model-map[data-rendered] .pipeline-step .icon-box { background: var(--panel); }
 @media (prefers-reduced-motion: no-preference) {
   .samples button, .source-list button, .btn, .oversight a, .list-rows a {
@@ -67,7 +90,7 @@
   .agent-phases li.current .phase-dot { animation: trace-pulse 1.6s ease-out 3; }
   .agent-phases li.passed > span, .agent-phases li.verified > span { animation: stamp .45s ease-out; }
   .workflow-map li.done:not(:last-child)::before {
-    content: ""; position: absolute; top: 27px; left: calc(50% + 34px);
+    content: ""; position: absolute; top: 30px; left: calc(50% + 37px);
     height: 5px; width: 5px; border-radius: 50%; background: currentColor; opacity: 0;
     animation: travel .72s ease-in-out both;
   }
@@ -90,25 +113,30 @@
 }
 @keyframes stamp { from { transform: scale(.6) rotateY(-90deg); } }
 @keyframes trace-pulse { from { box-shadow: 0 0 0 0 #2345cb50; } to { box-shadow: 0 0 0 9px #2345cb00; } }
-@keyframes travel { 0% { opacity:0; } 25%,75% { opacity: 1; } 100% { left: calc(150% - 39px); opacity: 0; } }
-@keyframes lift-in { from { opacity: .35; transform: perspective(1000px) translateY(20px); } }
+@keyframes travel { 0% { opacity:0; } 25%,75% { opacity: 1; } 100% { left: calc(150% - 42px); opacity: 0; } }
+@keyframes lift-in { from { transform: translateY(12px); } }
 @keyframes spin-orbit { to { transform: rotate(110deg); } }
 @media (max-width:760px) {
   .tour-jump { grid-row: 6; margin-top: 0; }
   .walkthrough { display: block; width: min(92%,540px); padding-block: 0 14svh; }
-  .story-stage {
-    top: 0; height: min(37svh,85vw); z-index: 1; background-color: var(--bg);
-    box-shadow: 0 14px 15px -5px var(--bg); pointer-events: none;
+  .story-figure {
+    top: 0; z-index: 1; background: var(--bg); padding-bottom: 8px;
+    box-shadow: 0 14px 15px -5px var(--bg);
   }
+  .story-stage { height: min(29svh,73vw); pointer-events: none; }
+  .chapter-links { gap: 2px; }
+  .chapter-links button { font-size: .875rem; padding: 8px; gap: 4px; }
   .story-chapters article { min-height: 54svh; }
 }
 @media (max-width:520px) {
-  .pipeline-step > .icon-box, .workflow-map li > span { width: 38px; height: 38px; }
-  .workflow-map li:not(:last-child)::after { top: 39px; left: 19px; width: 0; }
-  .workflow-map li.done:not(:last-child)::before { display: none; }
+  .pipeline-step > .icon-box { width: 40px; height: 40px; }
 }
-@media (prefers-reduced-motion: reduce), (max-height:420px) {
-  .story-stage { position: relative; top: 0; }
+@media (max-height:420px) {
+  .story-figure { position: relative; top: 0; }
   .story-chapters article { min-height: 0; padding-block: 28px; }
   .walkthrough { padding-bottom: 32px; }
+}
+@media (max-width: 365px) {
+  .chapter-links button { padding-inline: 6px; }
+  .chapter-links span { display: none; }
 }

@@ -17,6 +17,7 @@ const providerFailures: Record<string, string> = {
   provider_rate_limited: "The LLM provider rate-limited this investigation. Start another run when capacity is available.",
   provider_unavailable: "The LLM provider was unavailable. Start another run once the provider is reachable.",
   provider_error: "The LLM provider request failed. Check the provider configuration, then start another run.",
+  timeout: "The AI model took too long to respond, so this run stopped and was sent for review. Start another run to try again.",
 };
 
 function Counterfactual({ preview, review }: { preview: ActionPreview; review: boolean }) {
@@ -179,6 +180,9 @@ function StudioRun({ runId, incident }: { runId: string; incident?: Incident }) 
     {error && <Notice>{error}</Notice>}
     {run && <div ref={outcome} tabIndex={-1} className="run-summary">
       <div role="status">
+        {active && <div className="decision-hint">
+          <Radio size={22} /><span>The agent is working. Each AI step can take about 30 seconds, and a full run can take a few minutes. Results appear below as they arrive.</span>
+        </div>}
         {run.status === "awaiting_approval" && <div className="decision-hint">
           <ShieldCheck size={22} /><span>The agent needs your approval. Check what will change before it continues.</span>
           <button className="btn primary" onClick={() => {

@@ -145,8 +145,17 @@ test("mobile walkthrough respects reduced motion and opens the Education demo di
   if (await stage.locator("canvas").getAttribute("data-unavailable")) {
     await expect(stage.locator(".story-fallback")).toBeVisible();
   }
+  const steps = page.getByRole("group", { name: "Recovery walkthrough" });
+  for (const name of ["Review", "Detect", "Verify"]) {
+    const button = steps.getByRole("button", { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-current", "step");
+  }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(stage).toHaveCSS("position", "relative");
+  await expect(page.locator(".story-orbit")).toHaveCSS("animation-name", "none");
+  const review = steps.getByRole("button", { name: "Review", exact: true });
+  await review.click();
+  await expect(review).toHaveAttribute("aria-current", "step");
   await page.getByRole("button", { name: "Try this simulation" }).click();
   await expect(page).toHaveURL(/chaos-lab.*environment=education/);
   await expect(page.getByRole("dialog", { name: "Start your demo" })).toBeVisible();
