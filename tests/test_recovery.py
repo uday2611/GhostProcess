@@ -442,3 +442,42 @@ def test_operator_controls_blocked_during_approval(settings):
         assert client.post(f"{prefix}/incidents/{incident}/close", headers=AUTH, json={"reason": "Test"}).status_code == 409
         assert client.post(f"{prefix}/workflows/{workflow}/reset", headers=AUTH).status_code == 409
         assert not client.get(BASE + "/operator-actions", headers=AUTH).json()
+
+
+@pytest.mark.parametrize("bad_answers, status, reason", [(1, "recovered", None), (99, "escalated", "invalid_model_output")])
+@pytest.mark.parametrize("fault", ["malformed", "unknown_evidence"])
+def test_invalid_diagnosis_is_corrected_or_escalated(settings, fault, bad_answers, status, reason):
+    class Flawed(EvidenceReasoner):
+        attempts = 0
+        corrections = []
+
+        def structured(self, schema, context, timeout):
+            result = super().structured(schema, context, timeout)
+            if schema is not Diagnosis:
+                return result
+            self.attempts += 1
+            self.corrections = [*self.corrections, context.get("correction")]
+            if self.attempts > bad_answers:
+                return result
+            if fault == "malformed":
+                return Diagnosis.model_validate_json("{}")
+            return {**result, "supporting_evidence_ids": [str(uuid4())]}
+
+    reasoner = Flawed()
+    with TestClient(create_app(settings, reasoner=reasoner)) as client:
+        _, incident = inject(client, "e-commerce", "failed_notification", "notification_delivered")
+        run = wait_for(client, start(client, incident))
+    assert (run["status"], run["failure_reason"]) == (status, reason)
+    assert reasoner.attempts == (2 if bad_answers == 1 else 3)
+    assert reasoner.corrections[0] is None and reasoner.corrections[1]["problems"]
+
+
+def test_provider_accepts_fenced_json():
+    from types import SimpleNamespace as NS
+    from app.recovery.contracts import Investigation
+    from app.recovery.provider import OpenAIReasoner
+
+    reply = NS(choices=[NS(message=NS(content='```json\n{"calls": [], "sufficient": true}\n```'))])
+    client = NS(chat=NS(completions=NS(create=lambda **_: reply)))
+    client.with_options = lambda **_: client
+    assert OpenAIReasoner(NS(client=client, model="fixture")).structured(Investigation, {}, 1).sufficient

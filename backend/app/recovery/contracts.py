@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, StringC
 from ..llm import ProviderIssue
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
-ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=350)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
 WriteTool = Literal[
     "replay_verified_event", "synchronize_nonfinancial_record", "retry_failed_notification",
 ]

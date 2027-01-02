@@ -10,6 +10,7 @@ from .config import Settings
 class LLMProvider:
     client: OpenAI
     model: str
+    reasoning_effort: str = ""
 
 
 ProviderIssue = Literal["disabled", "missing_api_key", "missing_model"]
@@ -32,5 +33,5 @@ def build_llm_provider(settings: Settings) -> LLMProvider | None:
         return None
     return LLMProvider(
         client=OpenAI(api_key=api_key.get_secret_value(), base_url=settings.llm_base_url),
-        model=model.strip(),
+        model=model.strip(), reasoning_effort=settings.llm_reasoning_effort,
     )

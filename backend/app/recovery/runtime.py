@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from queue import Empty, Queue
@@ -25,6 +25,17 @@ from .tools import Registry, Scope, ToolOutputError, identifiers_match
 
 class RunStopped(Exception):
     pass
+
+
+MODEL_ATTEMPTS = 3
+
+
+def describe_errors(error: ValidationError) -> list[str]:
+    """Name the invalid fields without repeating the model's output."""
+    return [
+        f"{'.'.join(str(part) for part in item['loc']) or 'response'}: {item['msg']}"
+        for item in error.errors(include_input=False, include_url=False, include_context=False)[:8]
+    ]
 
 
 def journal(session: Session, run_id: str, kind: str, summary: str, **details: object) -> None:
@@ -60,7 +71,28 @@ class RecoveryContext:
         if monotonic() >= self.deadline:
             raise RunStopped("timeout")
 
-    def ask(self, schema, payload):
+    def ask(self, schema, payload, check: Callable[..., str | None] | None = None):
+        """Request structured output and let the model correct an invalid answer."""
+        for attempt in range(1, MODEL_ATTEMPTS + 1):
+            try:
+                result = self._request(schema, payload)
+                problem = check(result) if check else None
+                if problem is None:
+                    return result
+                problems = [problem]
+            except ValidationError as error:
+                problems = describe_errors(error)
+            self.log(
+                "model", "The model returned an invalid answer.",
+                schema=schema.__name__, attempt=attempt, problems=problems,
+            )
+            payload = {**payload, "correction": {
+                "message": "Your previous answer was rejected. Fix these problems and return the full JSON object.",
+                "problems": problems,
+            }}
+        raise RunStopped("invalid_model_output")
+
+    def _request(self, schema, payload):
         self.guard()
         results: Queue = Queue(maxsize=1)
 
@@ -83,7 +115,7 @@ class RecoveryContext:
                 if isinstance(result, (TimeoutError, APITimeoutError)):
                     raise RunStopped("timeout")
                 if isinstance(result, ValidationError):
-                    raise RunStopped("insufficient_evidence")
+                    raise result
                 if isinstance(result, RateLimitError):
                     raise RunStopped("provider_rate_limited")
                 if isinstance(result, (APIConnectionError, InternalServerError)):
@@ -91,10 +123,7 @@ class RecoveryContext:
                 if isinstance(result, APIError):
                     raise RunStopped("provider_error")
                 raise RunStopped("internal_error")
-            try:
-                return schema.model_validate(result)
-            except ValidationError as error:
-                raise RunStopped("insufficient_evidence") from error
+            return schema.model_validate(result)
 
     def read(self, name: str, arguments: dict) -> dict | None:
         self.guard()

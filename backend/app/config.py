@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     llm_api_key: SecretStr | None = None
     llm_base_url: str = "https://api.openai.com/v1"
+    # Low effort keeps each step to a few seconds. Set to an empty value for models without reasoning.
+    llm_reasoning_effort: Literal["", "minimal", "low", "medium", "high"] = "low"
     simulation_token: SecretStr | None = None
     require_llm: bool = False
     public_demo: bool = False

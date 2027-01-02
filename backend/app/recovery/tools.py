@@ -88,7 +88,7 @@ class EscalationInput(Schema):
     reason: Literal[
         "budget_exhausted", "timeout", "insufficient_evidence", "policy_blocked",
         "approval_denied", "verification_failed", "provider_error", "provider_rate_limited",
-        "provider_unavailable", "internal_error", "interrupted",
+        "provider_unavailable", "internal_error", "interrupted", "invalid_model_output",
     ]
 
 

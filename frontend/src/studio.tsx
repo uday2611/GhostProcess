@@ -17,7 +17,18 @@ const providerFailures: Record<string, string> = {
   provider_rate_limited: "The LLM provider rate-limited this investigation. Start another run when capacity is available.",
   provider_unavailable: "The LLM provider was unavailable. Start another run once the provider is reachable.",
   provider_error: "The LLM provider request failed. Check the provider configuration, then start another run.",
+  invalid_model_output: "The AI model kept returning answers the agent could not use, so nothing was changed and this run was sent for review. Start another run to try again.",
   timeout: "The AI model took too long to respond, so this run stopped and was sent for review. Start another run to try again.",
+};
+
+const nextSteps: Record<string, string> = {
+  expected_progress: "Check whether the delivery for this step was ever sent. If no delivery was recorded, there is nothing safe to replay, so ask the source system to send it again.",
+  matching_projection: "The delivery was accepted but its record is missing or out of date. Start another run, or rebuild the record from the accepted delivery.",
+  single_message_delivery: "Check that the service applied the first delivery and ignored the repeat. Don't replay it, because that could repeat a completed action.",
+  valid_event_payload: "Ask the source system to send the delivery again with the correct IDs. Replaying the current one would repeat the same error.",
+  causal_delivery: "Confirm the earlier step is complete, then start another run to replay the early delivery.",
+  service_accepts_delivery: "Wait for the service to come back, then start another run to replay the delivery.",
+  notification_delivered: "Check the notification service, then start another run to retry the message.",
 };
 
 function Counterfactual({ preview, review }: { preview: ActionPreview; review: boolean }) {
@@ -181,7 +192,7 @@ function StudioRun({ runId, incident }: { runId: string; incident?: Incident }) 
     {run && <div ref={outcome} tabIndex={-1} className="run-summary">
       <div role="status">
         {active && <div className="decision-hint">
-          <Radio size={22} /><span>The agent is working. Each AI step can take about 30 seconds, and a full run can take a few minutes. Results appear below as they arrive.</span>
+          <Radio size={22} /><span>The agent is working. This usually takes under a minute, but can take up to four. Results appear below as they arrive.</span>
         </div>}
         {run.status === "awaiting_approval" && <div className="decision-hint">
           <ShieldCheck size={22} /><span>The agent needs your approval. Check what will change before it continues.</span>
@@ -229,7 +240,10 @@ function StudioRun({ runId, incident }: { runId: string; incident?: Incident }) 
         <div tabIndex={-1} ref={planSection} className="plan-section"><Panel title="Recovery plan" description={run?.status === "awaiting_approval" ? "Review the changes below, then approve or reject this plan." : "The changes the agent proposed"}>
           {run?.plan ? <><PlanActions plan={run.plan} />
             {run.status === "awaiting_approval" && <ApprovalControls key={run.plan.id} run={run} onDecision={() => { decidedHere.current = true; details.refresh(); }} />}
-          </> : <Empty title="No plan recorded" description="A plan appears after the agent identifies an evidence-backed action." />}
+          </> : incident && run?.status === "escalated" ? <div className="content-stack"><div className="finding">
+            <ShieldCheck size={19} className="tone-amber" />
+            <div><strong>No automatic repair was applied</strong><p>Recommended next step: {nextSteps[incident.rule_id] || "Review the collected evidence, then decide how to repair this step."}</p></div>
+          </div></div> : <Empty title="No plan recorded" description="A plan appears after the agent identifies an evidence-backed action." />}
         </Panel></div>
         <Panel title="Independent verification">
           {run?.verification.length ? <div className="content-stack">{run.verification.map((attempt, index) => <div key={index} className="finding">
@@ -249,7 +263,11 @@ function StudioRun({ runId, incident }: { runId: string; incident?: Incident }) 
             <div className="diagnostic-list"><h3>Evidence references</h3><p className="mono">{run.diagnostic.supporting_evidence_ids.map(shortId).join(" · ") || "None recorded"}</p></div>
             {run.diagnostic.conflicting_evidence.length > 0 && <div className="diagnostic-list"><h3>Conflicting evidence</h3><p className="mono">{run.diagnostic.conflicting_evidence.map(shortId).join(" · ")}</p></div>}
             {run.diagnostic.missing_information.length > 0 && <div className="diagnostic-list"><h3>Missing information</h3><ul>{run.diagnostic.missing_information.map((item) => <li key={item}>{item}</li>)}</ul></div>}
-          </div> : <Empty title="No diagnosis recorded" description="A diagnosis appears once the investigation records sufficient evidence." />}
+          </div> : incident ? <div className="content-stack"><div className="finding">
+            <TriangleAlert size={19} className="tone-amber" />
+            <div><strong>{label(incident.step)}: {incident.observed}</strong><p>Expected: {incident.expected}</p>
+              <small>Found by the rule check. {active ? "The AI diagnosis will replace this when it is ready." : "The AI diagnosis did not complete."}</small></div>
+          </div></div> : <Empty title="No diagnosis recorded" description="A diagnosis appears once the investigation records sufficient evidence." />}
         </Panel>
         <Panel title="Agent activity" description="Most recent steps first"
           action={<Badge tone={stream.state === "live" && active ? "cyan" : "muted"}>{stream.state === "live" && active ? "Live" : stream.state === "closed" ? "History" : label(stream.state)}</Badge>}>

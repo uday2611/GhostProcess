@@ -116,10 +116,15 @@ def investigation(state: AgentState, runtime: AgentRuntime) -> AgentState:
 @bounded
 def diagnosis(state: AgentState, runtime: AgentRuntime) -> AgentState:
     ctx = runtime.context
-    result = ctx.ask(Diagnosis, payload(state, ctx))
     ids = {item["id"] for item in state["evidence"]}
-    if not {str(item) for item in result.supporting_evidence_ids + result.conflicting_evidence} <= ids:
-        return {"reason": "insufficient_evidence", "next_node": "escalation"}
+
+    def check(answer: Diagnosis) -> str | None:
+        cited = {str(item) for item in answer.supporting_evidence_ids + answer.conflicting_evidence}
+        if cited <= ids:
+            return None
+        return "Evidence IDs must be copied from the top-level id of the evidence items: " + ", ".join(sorted(ids))
+
+    result = ctx.ask(Diagnosis, payload(state, ctx), check)
     diagnostic = Diagnostic(incident_id=state["incident_id"], **result.model_dump())
     ctx.log("diagnosis", "An evidence-linked diagnosis was recorded.", diagnostic=diagnostic.model_dump(mode="json"))
     return {"diagnosis": diagnostic.model_dump(mode="json"), "next_node": "planning"}
@@ -130,14 +135,35 @@ def planning(state: AgentState, runtime: AgentRuntime) -> AgentState:
     ctx = runtime.context
     context = payload(state, ctx, "write")
     context["diagnostic"] = state["diagnosis"]
-    proposals = ctx.ask(ProposedPlan, context).actions
+    supported = state["diagnosis"]["supporting_evidence_ids"]
+    blocked: list[PolicyBlocked] = []
+    plans: list[Plan] = []
+
+    def check(answer: ProposedPlan) -> str | None:
+        """Tell the model why policy rejected a plan. Policy still gates every retry."""
+        blocked.clear()
+        if not answer.actions or len(answer.actions) > context["available_tool_budget"]:
+            return None
+        try:
+            if not all(str(item.evidence_id) in supported for item in answer.actions):
+                raise PolicyBlocked("Plan evidence must support the diagnosis. Use one of: " + ", ".join(supported))
+            plans.append(ctx.describe_plan(answer.actions, state["evidence"]))
+        except PolicyBlocked as error:
+            blocked.append(error)
+            return f"{error} Return an empty action list if no safe repair exists."
+        return None
+
+    try:
+        proposals = ctx.ask(ProposedPlan, context, check).actions
+    except RunStopped as error:
+        if str(error) == "invalid_model_output" and blocked:
+            raise blocked[0] from error
+        raise
     if not proposals:
         return {"plan": None, "reason": "insufficient_evidence", "next_node": "escalation"}
     if len(proposals) > context["available_tool_budget"]:
         return {"plan": None, "reason": "budget_exhausted", "next_node": "escalation"}
-    if not all(str(item.evidence_id) in state["diagnosis"]["supporting_evidence_ids"] for item in proposals):
-        raise PolicyBlocked("Plan evidence must support the diagnosis.")
-    plan = ctx.describe_plan(proposals, state["evidence"])
+    plan = plans[-1]
     value = plan.model_dump(mode="json")
     ctx.log("planning", "A structured recovery plan was recorded.", plan=value)
     return {
